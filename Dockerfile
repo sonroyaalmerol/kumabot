@@ -48,9 +48,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   libavfilter11 \
   libavdevice62 \
   libopus0 \
-  && curl -fsSL https://bun.com/install | bash \
-  && mv /root/.bun/bin/bun /usr/local/bin/bun \
-  && rm -rf /root/.bun \
+  && case "$(dpkg --print-architecture)" in \
+  arm64) DENO_ASSET=deno-aarch64-unknown-linux-gnu ;; \
+  armhf) apt-get install -y --no-install-recommends nodejs ;; \
+  *) DENO_ASSET=deno-x86_64-unknown-linux-gnu ;; \
+  esac \
+  && if [ -n "${DENO_ASSET:-}" ]; then curl -fsSL -o /tmp/deno.zip \
+  "https://github.com/denoland/deno/releases/latest/download/$DENO_ASSET.zip" \
+  && unzip -q /tmp/deno.zip -d /tmp/deno \
+  && mv /tmp/deno/deno /usr/local/bin/deno \
+  && chmod 0755 /usr/local/bin/deno \
+  && rm -rf /tmp/deno /tmp/deno.zip; fi \
   && case "$(dpkg --print-architecture)" in \
   arm64) YTDLP_ASSET=yt-dlp_linux_aarch64 ;; \
   armhf) YTDLP_ASSET=yt-dlp_linux_armv7l ;; \
