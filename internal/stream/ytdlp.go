@@ -13,6 +13,15 @@ import (
 
 const youtubePlayerClients = "default,-android_vr"
 
+var ytdlpJSRuntimes = []string{"deno", "node"}
+
+func withJSRuntimes(cmd *ytdlp.Command) *ytdlp.Command {
+	for _, rt := range ytdlpJSRuntimes {
+		cmd = cmd.JsRuntimes(rt)
+	}
+	return cmd
+}
+
 type YTDLPRequestedFormat struct {
 	Url       string `json:"url"`
 	UserAgent string `json:"user_agent"`
@@ -182,8 +191,7 @@ func ytdlpDebugf(format string, args ...any) {
 
 // YtdlpGetInfo runs yt-dlp -J -f bestaudio/best URL.
 func YtdlpGetInfo(ctx context.Context, cfg *config.Config, url string) (*YTDLPInfo, error) {
-	cmd := ytdlp.New().
-		JsRuntimes("bun").
+	cmd := withJSRuntimes(ytdlp.New()).
 		Format("ba[acodec^=opus]/ba[ext=m4a]/bestaudio/best").
 		NoCheckCertificates().
 		DumpJSON()
@@ -301,8 +309,7 @@ func YtdlpGetInfo(ctx context.Context, cfg *config.Config, url string) (*YTDLPIn
 func YtdlpGetRelated(ctx context.Context, cfg *config.Config, videoID string, limit int) ([]YTDLPEntry, error) {
 	url := fmt.Sprintf("https://www.youtube.com/watch?v=%s&list=RD%s", videoID, videoID)
 
-	cmd := ytdlp.New().
-		JsRuntimes("bun").
+	cmd := withJSRuntimes(ytdlp.New()).
 		FlatPlaylist().
 		DumpJSON().
 		PlaylistItems(fmt.Sprintf(":%d", limit))

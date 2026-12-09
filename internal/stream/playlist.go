@@ -10,7 +10,7 @@ import (
 )
 
 func YtdlpPlaylist(ctx context.Context, cfg *config.Config, url string) ([]*YTDLPInfo, error) {
-	cmd := ytdlp.New().
+	cmd := withJSRuntimes(ytdlp.New()).
 		FlatPlaylist().
 		DumpJSON()
 
