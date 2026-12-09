@@ -176,12 +176,14 @@ services:
 ### Manual Build
 
 ```bash
-sudo apt-get install pkg-config libavdevice-dev libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libopus-dev bun
+sudo apt-get install pkg-config libavdevice-dev libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libopus-dev
 export CGO_ENABLED=1
 go build -o kumabot ./cmd/kumabot
 ```
 
-> **Note:** yt-dlp requires a JavaScript runtime (bun, deno, or node) for YouTube extraction. Install one before running the bot.
+> **Note:** yt-dlp needs a JavaScript runtime to solve YouTube's JS challenges. Install [deno](https://docs.deno.com/runtime/getting_started/installation/) before running the bot; the bot passes deno first and node as a fallback.
+>
+> bun is no longer supported by yt-dlp (unsupported above 1.3.14) and is no longer used. The Docker image ships deno (`nodejs` on armhf).
 
 ## License
 
