@@ -1,9 +1,9 @@
-# --- Stage 1: build Go app against Debian Sid FFmpeg (8.0) ---
+# --- Stage 1: build Go app against Debian Sid FFmpeg (9.x) ---
 FROM golang:1.26-trixie AS builder
 
 WORKDIR /app
 
-# Add Debian Sid for FFmpeg 8.0 (required by go-astiav v0.40.0+)
+
 RUN echo 'deb http://deb.debian.org/debian sid main' > /etc/apt/sources.list.d/sid.list && \
   apt-get update && apt-get install -y --no-install-recommends \
   -t sid \
@@ -32,7 +32,7 @@ ENV CGO_ENABLED=1
 RUN go build -ldflags "-s -w" -o /out/kumabot ./cmd/kumabot
 
 
-# --- Stage 2: runtime with Sid FFmpeg 8.0 libs ---
+# --- Stage 2: runtime with Sid FFmpeg 9.x libs ---
 FROM debian:sid-slim
 
 ARG DENO_VERSION=latest
@@ -43,13 +43,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   curl \
   unzip \
   tzdata \
-  libavcodec62 \
-  libavformat62 \
-  libavutil60 \
-  libswresample6 \
-  libswscale9 \
-  libavfilter11 \
-  libavdevice62 \
+  libavcodec63 \
+  libavformat63 \
+  libavutil61 \
+  libswresample7 \
+  libswscale10 \
+  libavfilter12 \
+  libavdevice63 \
   libopus0 \
   && case "$(dpkg --print-architecture)" in \
   arm64) DENO_ASSET=deno-aarch64-unknown-linux-gnu ;; \

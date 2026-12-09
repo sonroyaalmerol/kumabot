@@ -3,7 +3,7 @@ module github.com/sonroyaalmerol/kumabot
 go 1.26
 
 require (
-	github.com/asticode/go-astiav v0.40.0
+	github.com/asticode/go-astiav v0.43.0
 	github.com/bwmarrin/discordgo v0.29.0
 	github.com/golang-migrate/migrate/v4 v4.19.1
 	github.com/lrstanley/go-ytdlp v1.3.6
