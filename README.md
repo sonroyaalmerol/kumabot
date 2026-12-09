@@ -173,6 +173,12 @@ services:
       - ./data:/app/data
 ```
 
+The image installs the latest deno and yt-dlp releases at build time. To pin them for a reproducible build:
+
+```bash
+docker build --build-arg DENO_VERSION=2.9.8 --build-arg YTDLP_VERSION=2026.12.06 -t kumabot .
+```
+
 ### Manual Build
 
 ```bash
@@ -181,9 +187,9 @@ export CGO_ENABLED=1
 go build -o kumabot ./cmd/kumabot
 ```
 
-> **Note:** yt-dlp needs a JavaScript runtime to solve YouTube's JS challenges. Install [deno](https://docs.deno.com/runtime/getting_started/installation/) before running the bot; the bot passes deno first and node as a fallback.
+> **Note:** yt-dlp needs a JavaScript runtime to solve YouTube's JS challenges. Install [deno](https://docs.deno.com/runtime/getting_started/installation/) (>= 2.3) before running the bot; the bot passes deno first and node (>= 22) as a fallback.
 >
-> bun is no longer supported by yt-dlp (unsupported above 1.3.14) and is no longer used. The Docker image ships deno (`nodejs` on armhf).
+> bun is no longer supported by yt-dlp (unsupported above 1.3.14) and is no longer used. The Docker image ships deno, or `nodejs` and the `yt-dlp` zipapp with `python3` on armhf, where no deno or standalone yt-dlp binary is published.
 
 ## License
 
