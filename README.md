@@ -182,10 +182,12 @@ docker build --build-arg DENO_VERSION=2.9.8 --build-arg YTDLP_VERSION=2026.12.06
 ### Manual Build
 
 ```bash
-sudo apt-get install pkg-config libavdevice-dev libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libopus-dev
+sudo apt-get install pkg-config libavdevice-dev libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev libavfilter-dev libopus-dev
 export CGO_ENABLED=1
 go build -o kumabot ./cmd/kumabot
 ```
+
+> **Note:** go-astiav requires FFmpeg 9.x development libraries (Debian sid/forky, Arch `ffmpeg`).
 
 > **Note:** yt-dlp needs a JavaScript runtime to solve YouTube's JS challenges. Install [deno](https://docs.deno.com/runtime/getting_started/installation/) (>= 2.3) before running the bot; the bot passes deno first and node (>= 22) as a fallback.
 >
