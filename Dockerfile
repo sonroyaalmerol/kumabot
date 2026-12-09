@@ -35,6 +35,9 @@ RUN go build -ldflags "-s -w" -o /out/kumabot ./cmd/kumabot
 # --- Stage 2: runtime with Sid FFmpeg 8.0 libs ---
 FROM debian:sid-slim
 
+ARG DENO_VERSION=latest
+ARG YTDLP_VERSION=latest
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
   ca-certificates \
   curl \
@@ -50,23 +53,33 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   libopus0 \
   && case "$(dpkg --print-architecture)" in \
   arm64) DENO_ASSET=deno-aarch64-unknown-linux-gnu ;; \
-  armhf) apt-get install -y --no-install-recommends nodejs ;; \
+  armhf) apt-get install -y --no-install-recommends nodejs python3 ;; \
   *) DENO_ASSET=deno-x86_64-unknown-linux-gnu ;; \
   esac \
+  && if [ "$DENO_VERSION" = latest ]; then DENO_URL="https://github.com/denoland/deno/releases/latest/download"; \
+  else DENO_URL="https://github.com/denoland/deno/releases/download/v${DENO_VERSION#v}"; fi \
+  && if [ "$YTDLP_VERSION" = latest ]; then YTDLP_URL="https://github.com/yt-dlp/yt-dlp/releases/latest/download"; \
+  else YTDLP_URL="https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP_VERSION"; fi \
   && if [ -n "${DENO_ASSET:-}" ]; then curl -fsSL -o /tmp/deno.zip \
-  "https://github.com/denoland/deno/releases/latest/download/$DENO_ASSET.zip" \
+  "$DENO_URL/$DENO_ASSET.zip" \
   && unzip -q /tmp/deno.zip -d /tmp/deno \
   && mv /tmp/deno/deno /usr/local/bin/deno \
   && chmod 0755 /usr/local/bin/deno \
-  && rm -rf /tmp/deno /tmp/deno.zip; fi \
+  && rm -rf /tmp/deno /tmp/deno.zip \
+  && deno --version \
+  && DENO_DIR=/tmp/deno-cache deno eval 'const [a, b] = Deno.version.deno.split(".").map(Number); Deno.exit(a > 2 || (a === 2 && b >= 3) ? 0 : 1)' \
+  && rm -rf /tmp/deno-cache; \
+  else node --version \
+  && node -e 'process.exit(parseInt(process.versions.node, 10) >= 22 ? 0 : 1)'; fi \
   && case "$(dpkg --print-architecture)" in \
   arm64) YTDLP_ASSET=yt-dlp_linux_aarch64 ;; \
-  armhf) YTDLP_ASSET=yt-dlp_linux_armv7l ;; \
+  armhf) YTDLP_ASSET=yt-dlp ;; \
   *) YTDLP_ASSET=yt-dlp_linux ;; \
   esac \
   && curl -fsSL -o /usr/local/bin/yt-dlp \
-  "https://github.com/yt-dlp/yt-dlp/releases/latest/download/$YTDLP_ASSET" \
+  "$YTDLP_URL/$YTDLP_ASSET" \
   && chmod 0755 /usr/local/bin/yt-dlp \
+  && yt-dlp --version \
   && apt-get purge -y curl unzip \
   && apt-get autoremove -y \
   && rm -rf /var/lib/apt/lists/*
