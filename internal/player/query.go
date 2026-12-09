@@ -269,17 +269,18 @@ func ytInfoToMetadata(info *stream.YTDLPInfo, qp *QueuedPlaylist, split bool) []
 
 	// Base song
 	base := SongMetadata{
-		Title:     info.Title,
-		Artist:    info.Uploader,
-		URL:       info.Url,
-		VideoID:   info.Id,
-		Length:    max(0, int(info.Duration)),
-		Offset:    0,
-		Playlist:  qp,
-		IsLive:    info.IsLive,
-		Thumbnail: thumb,
-		UserAgent: info.UserAgent,
-		Source:    SourceYouTube,
+		Title:       info.Title,
+		Artist:      info.Uploader,
+		URL:         info.Url,
+		VideoID:     info.Id,
+		Length:      max(0, int(info.Duration)),
+		Offset:      0,
+		Playlist:    qp,
+		IsLive:      info.IsLive,
+		Thumbnail:   thumb,
+		UserAgent:   info.UserAgent,
+		AvailableAt: info.AvailableAt,
+		Source:      SourceYouTube,
 	}
 
 	// Only split when requested and not live and description exists

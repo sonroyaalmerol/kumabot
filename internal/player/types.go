@@ -24,6 +24,7 @@ type SongMetadata struct {
 	AddedInChan       string
 	Length            int
 	Offset            int
+	AvailableAt       int64
 	Source            MediaSource
 	IsLive            bool
 	IsRadioSuggestion bool

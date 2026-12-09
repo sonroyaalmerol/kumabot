@@ -2,6 +2,7 @@ package stream
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -49,6 +50,7 @@ type YTDLPEntry struct {
 	RequestedFormats []YTDLPRequestedFormat `json:"requested_formats"`
 	Duration         float64                `json:"duration"`
 	IsLive           bool                   `json:"is_live"`
+	AvailableAt      int64                  `json:"available_at"`
 }
 
 type YTDLPInfo struct {
@@ -65,15 +67,83 @@ type YTDLPInfo struct {
 	Entries          []YTDLPEntry           `json:"entries"`
 	Duration         float64                `json:"duration"`
 	IsLive           bool                   `json:"is_live"`
+	AvailableAt      int64                  `json:"available_at"`
 }
 
 type MediaURL struct {
-	Kind      string
-	URL       string
-	UserAgent string
+	Kind        string
+	URL         string
+	UserAgent   string
+	AvailableAt int64
+}
+
+const maxAvailableWait = 30 * time.Second
+
+func WaitAvailable(ctx context.Context, availableAt int64) error {
+	if availableAt <= 0 {
+		return nil
+	}
+	d := time.Until(time.Unix(availableAt, 0))
+	if d <= 0 {
+		return nil
+	}
+	d = min(d, maxAvailableWait)
+	ytdlpDebugf("waiting %s for media URL to become available", d.Round(time.Millisecond))
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}
+
+type availableAtItem struct {
+	ID               string            `json:"id"`
+	AvailableAt      float64           `json:"available_at"`
+	RequestedFormats []availableAtItem `json:"requested_formats"`
+	Entries          []availableAtItem `json:"entries"`
+}
+
+func parseAvailableAt(stdout string) map[string]int64 {
+	out := map[string]int64{}
+	var walk func(it availableAtItem)
+	walk = func(it availableAtItem) {
+		at := int64(it.AvailableAt)
+		for _, rf := range it.RequestedFormats {
+			at = max(at, int64(rf.AvailableAt))
+		}
+		if it.ID != "" && at > 0 {
+			out[it.ID] = max(out[it.ID], at)
+		}
+		for _, e := range it.Entries {
+			walk(e)
+		}
+	}
+	for line := range strings.SplitSeq(stdout, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var it availableAtItem
+		if err := json.Unmarshal([]byte(line), &it); err != nil {
+			continue
+		}
+		walk(it)
+	}
+	return out
 }
 
 func PickMediaURL(info *YTDLPInfo) MediaURL {
+	mu := pickMediaURL(info)
+	if mu.URL != "" {
+		mu.AvailableAt = info.AvailableAt
+	}
+	return mu
+}
+
+func pickMediaURL(info *YTDLPInfo) MediaURL {
 	// 1) prefer direct (requested -> top-level -> formats)
 	for _, rf := range info.RequestedFormats {
 		u := rf.Url
@@ -226,6 +296,7 @@ func YtdlpGetInfo(ctx context.Context, cfg *config.Config, url string) (*YTDLPIn
 	}
 	ext := infos[0]
 	out := &YTDLPInfo{}
+	availableAt := parseAvailableAt(res.Stdout)
 
 	mapExtToEntry := func(e *ytdlp.ExtractedInfo) YTDLPEntry {
 		return YTDLPEntry{
@@ -241,6 +312,7 @@ func YtdlpGetInfo(ctx context.Context, cfg *config.Config, url string) (*YTDLPIn
 			Thumbnails:       mapThumbs(e.Thumbnails),
 			Formats:          mapFormats(e.Formats),
 			RequestedFormats: mapReqFormats(e.RequestedFormats),
+			AvailableAt:      availableAt[e.ID],
 		}
 	}
 
@@ -257,6 +329,7 @@ func YtdlpGetInfo(ctx context.Context, cfg *config.Config, url string) (*YTDLPIn
 		out.Thumbnails = mapThumbs(e.Thumbnails)
 		out.Formats = mapFormats(e.Formats)
 		out.RequestedFormats = mapReqFormats(e.RequestedFormats)
+		out.AvailableAt = availableAt[e.ID]
 	}
 
 	// Playlist container with nested entries

@@ -51,6 +51,7 @@ type Player struct {
 	lastVideoID      string
 	lastResolvedURL  string
 	lastResolvedUA   string
+	lastAvailableAt  int64
 	TextChannelID    string
 	ConnChannelID    string
 	SongQueue        []SongMetadata
@@ -170,6 +171,7 @@ func (p *Player) setIdleStateLocked() bool {
 func (p *Player) invalidateURLCacheLocked() {
 	p.lastResolvedURL = ""
 	p.lastResolvedUA = ""
+	p.lastAvailableAt = 0
 	p.lastVideoID = ""
 	p.urlResolvedAt = time.Time{}
 }
@@ -491,6 +493,7 @@ func (p *Player) Play(ctx context.Context, s *discordgo.Session, i *discordgo.In
 	// Resolve input URL without holding the lock
 	inputURL := ""
 	userAgent := cur.UserAgent
+	availableAt := cur.AvailableAt
 	if cur.Source == SourceHLS {
 		inputURL = cur.URL
 	} else {
@@ -505,6 +508,7 @@ func (p *Player) Play(ctx context.Context, s *discordgo.Session, i *discordgo.In
 			if canReuse {
 				inputURL = p.lastResolvedURL
 				userAgent = p.lastResolvedUA
+				availableAt = p.lastAvailableAt
 			}
 			p.mu.Unlock()
 
@@ -519,10 +523,12 @@ func (p *Player) Play(ctx context.Context, s *discordgo.Session, i *discordgo.In
 				}
 				inputURL = mu.URL
 				userAgent = mu.UserAgent
+				availableAt = mu.AvailableAt
 
 				p.mu.Lock()
 				p.lastResolvedURL = inputURL
 				p.lastResolvedUA = userAgent
+				p.lastAvailableAt = availableAt
 				p.lastVideoID = cur.VideoID
 				p.urlResolvedAt = time.Now()
 				p.mu.Unlock()
@@ -530,7 +536,10 @@ func (p *Player) Play(ctx context.Context, s *discordgo.Session, i *discordgo.In
 		}
 	}
 
-	// Create playback-scoped context and resources
+	if err := stream.WaitAvailable(opCtx, availableAt); err != nil {
+		return err
+	}
+
 	playCtx, playCancel := context.WithCancel(ctx)
 	if userAgent == "" {
 		userAgent = p.cfg.HTTPUserAgent
